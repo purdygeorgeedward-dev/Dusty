@@ -8,10 +8,20 @@ import android.widget.*;
 import android.view.*;
 public class MainActivity extends Activity {
  WebView web; ValueCallback<Uri[]> upload; boolean clean;
+ final String[] filterNames={"Suggestion cards","Suggested prompts","Upgrade buttons","Composer suggestions"};
+ final String[] filterIds={"suggestion-card","suggested-prompts","upgrade-button","composer-suggestions"};
+ void settings(){
+ boolean[] selected=new boolean[filterIds.length];
+ for(int i=0;i<selected.length;i++)selected[i]=getPreferences(0).getBoolean(filterIds[i],true);
+ new AlertDialog.Builder(this).setTitle("Filtering options").setMultiChoiceItems(filterNames,selected,(d,i,checked)->selected[i]=checked).setNegativeButton("Cancel",null).setPositiveButton("Apply",(d,w)->{SharedPreferences.Editor e=getPreferences(0).edit();for(int i=0;i<selected.length;i++)e.putBoolean(filterIds[i],selected[i]);e.apply();filter();}).show();
+ }
+
  boolean trusted(Uri u) { String h=u.getHost(); return "https".equals(u.getScheme()) && h!=null && (h.equals("chatgpt.com") || h.endsWith(".chatgpt.com") || h.equals("auth.openai.com") || h.equals("auth0.openai.com")); }
  void filter() {
  if(web.getUrl()==null || !"chatgpt.com".equals(Uri.parse(web.getUrl()).getHost())) return;
- web.evaluateJavascript("(function(){let s=document.getElementById('webduster-style');if(s)s.remove();"+(clean?"s=document.createElement('style');s.id='webduster-style';s.textContent='[data-testid=\\\"suggestion-card\\\"], [data-testid=\\\"suggested-prompts\\\"], [data-testid=\\\"upgrade-button\\\"], [data-testid=\\\"composer-suggestions\\\"] {display:none!important}';document.head.appendChild(s);":"")+"})()",null);
+ StringBuilder css=new StringBuilder();
+ if(clean)for(String id:filterIds)if(getPreferences(0).getBoolean(id,true))css.append("[data-testid='").append(id).append("']{display:none!important}");
+ web.evaluateJavascript("(function(){let s=document.getElementById('webduster-style');if(s)s.remove();if(!document.head)return;s=document.createElement('style');s.id='webduster-style';s.textContent="+org.json.JSONObject.quote(css.toString())+";document.head.appendChild(s);})()",null);
  }
  @Override public void onCreate(Bundle state) {
  super.onCreate(state); clean=getPreferences(0).getBoolean("clean",true);
@@ -21,6 +31,7 @@ public class MainActivity extends Activity {
  Button home=new Button(this);home.setText("Home");home.setOnClickListener(v->web.loadUrl("https://chatgpt.com/"));bar.addView(home);
  Button reload=new Button(this);reload.setText("Reload");reload.setOnClickListener(v->web.reload());bar.addView(reload);
  Button toggle=new Button(this);toggle.setText(clean?"Clean: ON":"Clean: OFF");toggle.setOnClickListener(v->{clean=!clean;getPreferences(0).edit().putBoolean("clean",clean).apply();toggle.setText(clean?"Clean: ON":"Clean: OFF");filter();});bar.addView(toggle);
+ Button settingsButton=new Button(this);settingsButton.setText("Settings");settingsButton.setOnClickListener(v->settings());bar.addView(settingsButton,new LinearLayout.LayoutParams(0,-2,1));
  root.addView(bar);web=new WebView(this);root.addView(web,new LinearLayout.LayoutParams(-1,0,1));setContentView(root);
  WebSettings s=web.getSettings();s.setJavaScriptEnabled(true);s.setDomStorageEnabled(true);s.setAllowFileAccess(false);s.setAllowContentAccess(false);s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
  CookieManager.getInstance().setAcceptCookie(true);CookieManager.getInstance().setAcceptThirdPartyCookies(web,true);
