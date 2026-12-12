@@ -1,0 +1,196 @@
+/*
+ * ============================================================================
+ *  DUSTY RULES FOR GEMINI  -  used by the "Dusty Gemini" icon
+ * ============================================================================
+ *
+ *  Same format as dusty-rules.css (see the notes at the top of that file).
+ *  Gemini has the most effects of the three sites, so it has the most
+ *  switches. Turn any one off in Settings if it hides something you want.
+ *
+ *  Selectors marked UNCONFIRMED were found in other people's published
+ *  Gemini scripts and styles, not seen on the live page by Claude. The date
+ *  is the source's last change. Research done Dec 12, 2026, Mountain Time.
+ *  Sources:
+ *    turbo-ui   = "Gemini Web Turbo UI" userscript, Nov 28 2026
+ *    voyager    = Voyager extension, "Hide input halo", Dec 12 2026
+ *    dusky      = dusky Gemini theme (variable names), Dec 12 2026
+ *    gem-desktop = gemini-desktop selectors file, verified Dec 23 2025
+ *    aimori     = aimori extension adapters, Nov 11 2026
+ * ============================================================================
+ */
+
+
+/* @toggle hide-voice | Hide microphone and Gemini Live buttons | on */
+
+/* Dictation microphone. UNCONFIRMED (gem-desktop, turbo-ui) */
+button[data-node-type="speech_dictation_mic_button"],
+button[aria-label="Microphone"],
+speech-dictation-mic-button,
+.mic-button-container,
+/* Gemini Live (voice chat) button. UNCONFIRMED (aimori) */
+button[aria-label*="Gemini Live"],
+[role="button"][aria-label*="Gemini Live"] {
+  display: none !important;
+}
+
+/* @end */
+
+
+/* @toggle no-animations | No animations, transitions or smooth scrolling | on | js=motion */
+
+/* Animations finish at once instead of being removed, so the page still
+   gets its "animation ended" signals and nothing gets stuck on screen. */
+*, *::before, *::after {
+  animation-duration: 0.01ms !important;
+  animation-delay: 0s !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  transition-delay: 0s !important;
+  scroll-behavior: auto !important;
+}
+html, body,
+infinite-scroller,
+chat-window,
+.chat-history-scroll-container {
+  scroll-behavior: auto !important;
+}
+
+/* @end */
+
+
+/* @toggle no-aurora | No glowing background, halo and color blobs | on */
+
+/* The moving "aurora" background, its color blobs and glow.
+   UNCONFIRMED (turbo-ui, voyager) */
+.nl-canvas,
+.nl-bg-layer,
+.nl-fg-layer,
+.nl-blob,
+.gradient-strip,
+.lm-glow,
+chat-loading-animation {
+  display: none !important;
+  animation: none !important;
+  filter: none !important;
+}
+/* The blue halo behind the message box. UNCONFIRMED (voyager) */
+chat-window::before {
+  background: transparent !important;
+  background-image: none !important;
+}
+/* The blurred colored glow around the message box. UNCONFIRMED (turbo-ui) */
+.input-gradient.input-gradient-overlay,
+.input-gradient.input-gradient-overlay::before,
+.input-gradient.input-gradient-overlay::after {
+  filter: none !important;
+  -webkit-filter: none !important;
+  background-image: none !important;
+}
+
+/* @end */
+
+
+/* @toggle no-shimmer | No shimmer, sparkle or pulsing logo | on */
+
+/* Shimmering text while Gemini thinks, and the animated Gemini avatar.
+   UNCONFIRMED (turbo-ui) */
+.gem-shimmer-active,
+.gem-shimmer-active::before,
+.avatar_primary_animation {
+  animation: none !important;
+}
+/* background-image is left alone here: shimmer text is often drawn with a
+   gradient clipped to the letters, and removing it would hide the text. */
+/* Loading bars and "processing" sweeps: all stops set to one color, so
+   nothing sweeps. Variable names UNCONFIRMED (dusky). */
+:root, .theme-host, .dark-theme, .light-theme {
+  --bard-color-processing-animation-color-1: var(--gem-sys-color--surface-container, transparent) !important;
+  --bard-color-processing-animation-color-2: var(--gem-sys-color--surface-container, transparent) !important;
+  --bard-color-skeleton-loader-background-1: var(--gem-sys-color--surface-container, transparent) !important;
+  --bard-color-skeleton-loader-background-2: var(--gem-sys-color--surface-container, transparent) !important;
+  --bard-color-skeleton-loader-background-3: var(--gem-sys-color--surface-container, transparent) !important;
+  --bard-color-skeleton-loader-background-alt-1: var(--gem-sys-color--surface-container, transparent) !important;
+  --bard-color-skeleton-loader-background-alt-2: var(--gem-sys-color--surface-container, transparent) !important;
+  --bard-color-skeleton-loader-background-alt-3: var(--gem-sys-color--surface-container, transparent) !important;
+  --bard-color-imagen-loading-gradient-step-1: var(--gem-sys-color--surface-container, transparent) !important;
+  --bard-color-imagen-loading-gradient-step-2: var(--gem-sys-color--surface-container, transparent) !important;
+  --bard-color-imagen-loading-gradient-step-3: var(--gem-sys-color--surface-container, transparent) !important;
+}
+
+/* @end */
+
+
+/* @toggle plain-greeting | Plain greeting text, no rainbow gradient | on */
+
+/* The rainbow-gradient "Hello" text and brand gradients: every stop set to
+   the normal text color. Variable names UNCONFIRMED (dusky). */
+:root, .theme-host, .dark-theme, .light-theme {
+  --bard-color-brand-text-gradient-stop-1: var(--gem-sys-color--on-surface, currentColor) !important;
+  --bard-color-brand-text-gradient-stop-2: var(--gem-sys-color--on-surface, currentColor) !important;
+  --bard-color-brand-text-gradient-stop-3: var(--gem-sys-color--on-surface, currentColor) !important;
+  --bard-color-brand-text-gradient-v2-stop-1: var(--gem-sys-color--on-surface, currentColor) !important;
+  --bard-color-brand-text-gradient-v2-stop-2: var(--gem-sys-color--on-surface, currentColor) !important;
+  --bard-color-brand-text-gradient-v2-stop-3: var(--gem-sys-color--on-surface, currentColor) !important;
+}
+
+/* @end */
+
+
+/* @toggle no-edge-fades | No edge fades | on */
+
+/* Fades at the top and bottom of the conversation. UNCONFIRMED (turbo-ui,
+   dusky) */
+fulfillment .top-gradient,
+fulfillment .bottom-gradient {
+  background: transparent !important;
+  background-image: none !important;
+}
+:root, .theme-host, .dark-theme, .light-theme {
+  --bottom-gradient-color: transparent !important;
+  --top-gradient-color: transparent !important;
+}
+/* "Show more" fade on long text. UNCONFIRMED (dusky) */
+.luminous-expand-fade {
+  background-image: none !important;
+}
+/* General rules: anything faded with a CSS mask. */
+[class*="fade-mask"],
+[class*="mask-image"],
+[style*="mask-image"] {
+  -webkit-mask: none !important;
+  mask: none !important;
+  -webkit-mask-image: none !important;
+  mask-image: none !important;
+}
+
+/* @end */
+
+
+/* @toggle no-blur | No frosted-glass blur | on */
+
+/* On by default for Gemini, which uses a lot of glass panels.
+   Glass panels get a solid background so text stays readable.
+   UNCONFIRMED (turbo-ui) */
+* {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+.glass-theme,
+.glass-menu .mat-mdc-menu-panel,
+.glass-menu .submenu-container > gem-menu {
+  background-color: var(--gem-sys-color--surface-container, #1e1f20) !important;
+}
+
+/* @end */
+
+
+/* @toggle no-sounds | No page sounds or vibration | on | js=sound */
+/* Handled by Dusty's script (mutes audio and video, blocks vibration).
+   Note: this also silences Gemini's read-aloud while it is on. */
+/* @end */
+
+
+/* @toggle no-selection-popups | No popups when selecting text | on | js=selection */
+/* No Gemini selection-popup selector was found. Dusty's script keeps the
+   page from reacting to text you select outside the message box. */
+/* @end */

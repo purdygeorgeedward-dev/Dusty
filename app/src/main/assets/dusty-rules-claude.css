@@ -1,0 +1,104 @@
+/*
+ * ============================================================================
+ *  DUSTY RULES FOR CLAUDE  -  used by the "Dusty Claude" and "Dusty Duet" icons
+ * ============================================================================
+ *
+ *  Same format as dusty-rules.css (see the notes at the top of that file).
+ *  Both Claude icons share these switches, since both are claude.ai pages.
+ *
+ *  Selectors marked UNCONFIRMED were found in other people's published
+ *  claude.ai scripts, not seen on the live page by Claude. The date is the
+ *  source's last change. Claude Duet (claude.ai/messages) may use different
+ *  buttons from regular Claude chat; nothing here was checked on Duet.
+ *  Research done Dec 12, 2026, Mountain Time.
+ * ============================================================================
+ */
+
+
+/* @toggle hide-voice | Hide microphone, dictation and voice buttons | on */
+
+/* Voice mode button, shown when the message box is empty.
+   UNCONFIRMED (claudeplusplus Aug 4 2026, paseo docs Nov 17 2026,
+   aimori Nov 11 2026) */
+button[aria-label="Use voice mode"],
+button[aria-label="Voice mode"],
+button[aria-label="Start voice mode"],
+/* Dictate button and its "Microphone" dropdown half.
+   UNCONFIRMED (claude-dictate-userscript Oct 8 2026, cairn capture script) */
+button[aria-label="Dictate"],
+button[aria-label="Microphone"],
+/* Any button whose label mentions voice or dictation */
+button[aria-label*="voice mode" i],
+button[aria-label*="dictat" i] {
+  display: none !important;
+}
+
+/* NOT hidden on purpose: [data-cds-part="idle-slot"], the slot that holds
+   these buttons. It shares one grid cell with Send, so hiding the slot by
+   its name is riskier than hiding the buttons by their labels. */
+
+/* @end */
+
+
+/* @toggle no-animations | No animations, transitions or smooth scrolling | on | js=motion */
+
+/* Animations finish at once instead of being removed, so the page still
+   gets its "animation ended" signals and nothing gets stuck on screen. */
+*, *::before, *::after {
+  animation-duration: 0.01ms !important;
+  animation-delay: 0s !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  transition-delay: 0s !important;
+  scroll-behavior: auto !important;
+}
+html, body {
+  scroll-behavior: auto !important;
+}
+
+/* @end */
+
+
+/* @toggle no-edge-fades | No edge fades | on */
+
+/* No Claude-specific fade names were found. These are general rules:
+   anything faded with a CSS mask, and gradient strips laid over content
+   that you can't click (claude.ai uses the same Tailwind class names as
+   ChatGPT for these). UNCONFIRMED on claude.ai. */
+[class*="fade-mask"],
+[class*="mask-image"],
+[style*="mask-image"] {
+  -webkit-mask: none !important;
+  mask: none !important;
+  -webkit-mask-image: none !important;
+  mask-image: none !important;
+}
+.pointer-events-none[class*="bg-gradient-to-"],
+.pointer-events-none[class*="bg-linear-to-"],
+.pointer-events-none[style*="linear-gradient"] {
+  display: none !important;
+}
+
+/* @end */
+
+
+/* @toggle no-sounds | No page sounds or vibration | on | js=sound */
+/* Handled by Dusty's script (mutes audio and video, blocks vibration). */
+/* @end */
+
+
+/* @toggle no-selection-popups | No popups when selecting text | on | js=selection */
+/* The tooltip claude.ai shows over selected text.
+   UNCONFIRMED (Ophel, claude-config nativeQuotePopover, Dec 12 2026) */
+[data-selection-tooltip="true"] {
+  display: none !important;
+}
+/* @end */
+
+
+/* @toggle no-blur | No frosted-glass blur | off */
+* {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+/* @end */

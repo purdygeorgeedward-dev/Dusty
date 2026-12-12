@@ -2,4 +2,7 @@
 <resources>
   <string name="shortcut_settings">Settings</string>
   <string name="shortcut_settings_long">Dusty settings</string>
+  <string name="shortcut_settings_long_duet">Dusty Duet settings</string>
+  <string name="shortcut_settings_long_claude">Dusty Claude settings</string>
+  <string name="shortcut_settings_long_gemini">Dusty Gemini settings</string>
 </resources>

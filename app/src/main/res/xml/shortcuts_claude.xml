@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Long-press "Dusty Claude" for "Settings". Shortcut ids must be unique in the app. -->
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+  <shortcut android:shortcutId="settings_claude" android:enabled="true"
+      android:shortcutShortLabel="@string/shortcut_settings"
+      android:shortcutLongLabel="@string/shortcut_settings_long_claude">
+    <intent android:action="com.purdydesign.dusty.SETTINGS"
+        android:targetPackage="com.purdydesign.dusty"
+        android:targetClass="com.purdydesign.dusty.ClaudeActivity"/>
+  </shortcut>
+</shortcuts>

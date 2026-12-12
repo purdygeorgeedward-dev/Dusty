@@ -14,12 +14,26 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 
 /*
- * Dusty: a plain WebView for chatgpt.com.
+ * Dusty: a plain WebView for chatgpt.com. The other icons (Claude Duet,
+ * Claude, Gemini) are small subclasses below that change the page and rules.
  * What gets hidden or switched off lives in app/src/main/assets/dusty-rules.css.
  * Settings: long-press the Dusty icon and pick "Settings".
  */
 public class MainActivity extends Activity {
  static final String HOME = "https://chatgpt.com/";
+
+ /* Per-site parts. ClaudeDuetActivity, ClaudeActivity and GeminiActivity
+    override these, so each launcher icon gets its own page, rules file and
+    switches. The ChatGPT icon keeps its old settings keys (empty prefix). */
+ String home() { return HOME; }
+ String siteName() { return "Dusty"; }
+ String rulesAsset() { return "dusty-rules.css"; }
+ String keyPrefix() { return ""; }
+ /* Pages the rules apply to. */
+ String[] ruledHosts() { return new String[] { "chatgpt.com" }; }
+ /* Extra pages that stay inside the app (sign-in), without rules. */
+ String[] signInHosts() { return new String[] { "auth.openai.com", "auth0.openai.com" }; }
+ static boolean hostIn(String h, String[] list) { if (h == null) return false; for (String d : list) if (h.equals(d) || h.endsWith("." + d)) return true; return false; }
  static final String ACTION_SETTINGS = "com.purdydesign.dusty.SETTINGS";
 
  WebView web; ValueCallback<Uri[]> upload;
@@ -49,7 +63,8 @@ public class MainActivity extends Activity {
  }
 
  void loadRules() {
-  rulesFile = asset("dusty-rules.css"); engine = asset("dusty-engine.js");
+  // rulesFile = asset("dusty-rules.css"); (one site only, Dec 12, 2026)
+  rulesFile = asset(rulesAsset()); engine = asset("dusty-engine.js");
   rules.clear(); alwaysOn.clear();
   Matcher m = TOGGLE.matcher(rulesFile); int last = 0;
   while (m.find()) {
@@ -64,17 +79,20 @@ public class MainActivity extends Activity {
  }
 
  SharedPreferences prefs() { return getSharedPreferences("dusty", 0); }
- boolean isOn(Rule r) { return prefs().getBoolean("rule." + r.id, r.defaultOn); }
+ // boolean isOn(Rule r) { return prefs().getBoolean("rule." + r.id, r.defaultOn); } (one site only, Dec 12, 2026)
+ boolean isOn(Rule r) { return prefs().getBoolean(keyPrefix() + "rule." + r.id, r.defaultOn); }
 
  void settings(){
   String[] names = new String[rules.size()]; boolean[] selected = new boolean[rules.size()];
   for (int i = 0; i < rules.size(); i++) { names[i] = rules.get(i).name; selected[i] = isOn(rules.get(i)); }
-  new AlertDialog.Builder(this).setTitle("Dusty settings")
+  // new AlertDialog.Builder(this).setTitle("Dusty settings") (one site only, Dec 12, 2026)
+  new AlertDialog.Builder(this).setTitle(siteName() + " settings")
    .setMultiChoiceItems(names, selected, (d, i, checked) -> selected[i] = checked)
    .setNegativeButton("Cancel", null)
    .setPositiveButton("Apply", (d, w) -> {
     SharedPreferences.Editor e = prefs().edit();
-    for (int i = 0; i < rules.size(); i++) e.putBoolean("rule." + rules.get(i).id, selected[i]);
+    // for (int i = 0; i < rules.size(); i++) e.putBoolean("rule." + rules.get(i).id, selected[i]); (one site only, Dec 12, 2026)
+    for (int i = 0; i < rules.size(); i++) e.putBoolean(keyPrefix() + "rule." + rules.get(i).id, selected[i]);
     e.apply(); filter();
    })
    .setNeutralButton("Text", (d, w) -> textSettings()).show();
@@ -93,7 +111,8 @@ public class MainActivity extends Activity {
    if (!ls.isEmpty()) c.append(" letter-spacing: ").append(ls).append("em !important;");
    c.append(" }\n");
   }
-  String mine = prefs().getString("text.myCss", "");
+  // String mine = prefs().getString("text.myCss", ""); (one site only, Dec 12, 2026)
+  String mine = prefs().getString(keyPrefix() + "text.myCss", "");
   if (!mine.trim().isEmpty()) c.append("\n/* My CSS (from Dusty settings) */\n").append(mine).append("\n");
   return c.toString();
  }
@@ -114,14 +133,15 @@ public class MainActivity extends Activity {
   EditText lh = field(box, "Line spacing (e.g. 1.8)", "text.lineHeight", "page default", num);
   EditText size = field(box, "Text size, percent (e.g. 120)", "text.size", "100", android.text.InputType.TYPE_CLASS_NUMBER);
   EditText ls = field(box, "Letter spacing, em (e.g. 0.02)", "text.letterSpacing", "page default", num);
-  EditText mine = field(box, "My CSS (like Stylus)", "text.myCss", "e.g. .markdown { max-width: 100% !important; }", android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE | android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
+  // My CSS is kept per site, since each site needs its own selectors. Line spacing, size and letter spacing are shared by all Dusty icons.
+  EditText mine = field(box, "My CSS for this site (like Stylus)", keyPrefix() + "text.myCss", "e.g. .markdown { max-width: 100% !important; }", android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE | android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
   mine.setMinLines(4); mine.setGravity(Gravity.TOP); mine.setTypeface(android.graphics.Typeface.MONOSPACE);
   ScrollView scroll = new ScrollView(this); scroll.addView(box);
   new AlertDialog.Builder(this).setTitle("Text").setView(scroll)
    .setNegativeButton("Cancel", null)
    .setPositiveButton("Apply", (d, w) -> {
     prefs().edit().putString("text.lineHeight", lh.getText().toString()).putString("text.size", size.getText().toString())
-     .putString("text.letterSpacing", ls.getText().toString()).putString("text.myCss", mine.getText().toString()).apply();
+     .putString("text.letterSpacing", ls.getText().toString()).putString(keyPrefix() + "text.myCss", mine.getText().toString()).apply();
     applyTextZoom(); filter();
    }).show();
  }
@@ -132,8 +152,11 @@ public class MainActivity extends Activity {
  // new AlertDialog.Builder(this).setTitle("Filtering options").setMultiChoiceItems(filterNames,selected,(d,i,checked)->selected[i]=checked).setNegativeButton("Cancel",null).setPositiveButton("Apply",(d,w)->{SharedPreferences.Editor e=getPreferences(0).edit();for(int i=0;i<selected.length;i++)e.putBoolean(filterIds[i],selected[i]);e.apply();filter();}).show();
  // }
 
- boolean trusted(Uri u) { String h=u.getHost(); return "https".equals(u.getScheme()) && h!=null && (h.equals("chatgpt.com") || h.endsWith(".chatgpt.com") || h.equals("auth.openai.com") || h.equals("auth0.openai.com")); }
- boolean ruled(String url) { if (url == null) return false; String h = Uri.parse(url).getHost(); return h != null && (h.equals("chatgpt.com") || h.endsWith(".chatgpt.com")); }
+ // ChatGPT-only versions (Dec 12, 2026):
+ // boolean trusted(Uri u) { String h=u.getHost(); return "https".equals(u.getScheme()) && h!=null && (h.equals("chatgpt.com") || h.endsWith(".chatgpt.com") || h.equals("auth.openai.com") || h.equals("auth0.openai.com")); }
+ // boolean ruled(String url) { if (url == null) return false; String h = Uri.parse(url).getHost(); return h != null && (h.equals("chatgpt.com") || h.endsWith(".chatgpt.com")); }
+ boolean trusted(Uri u) { String h = u.getHost(); return "https".equals(u.getScheme()) && (hostIn(h, ruledHosts()) || hostIn(h, signInHosts())); }
+ boolean ruled(String url) { if (url == null) return false; return hostIn(Uri.parse(url).getHost(), ruledHosts()); }
 
  void filter() {
   if (web == null || !ruled(web.getUrl())) return;
@@ -175,7 +198,7 @@ public class MainActivity extends Activity {
   applyTextZoom();
   CookieManager.getInstance().setAcceptCookie(true);CookieManager.getInstance().setAcceptThirdPartyCookies(web,true);
   web.setWebViewClient(new WebViewClient(){
-   @Override public boolean shouldOverrideUrlLoading(WebView v,WebResourceRequest r){if(!r.isForMainFrame())return false;Uri u=r.getUrl();if(trusted(u))return false;if("https".equals(u.getScheme()))try{startActivity(new Intent(Intent.ACTION_VIEW,u));}catch(Exception e){Toast.makeText(MainActivity.this,"No browser available",0).show();}return true;}
+   @Override public boolean shouldOverrideUrlLoading(WebView v,WebResourceRequest r){if(!r.isForMainFrame())return false;Uri u=r.getUrl();if(trusted(u))return false;if("https".equals(u.getScheme()))try{startActivity(new Intent(Intent.ACTION_VIEW,u));}catch(Exception e){Toast.makeText(getApplicationContext(),"No browser available",0).show();}return true;}
    // Rules go in as early as possible, then again when the page is drawn and when it finishes,
    // so effects are off before they show. The page script re-adds them if the page removes them.
    @Override public void onPageStarted(WebView v,String url,android.graphics.Bitmap icon){filter();}
@@ -184,7 +207,8 @@ public class MainActivity extends Activity {
   });
   web.setWebChromeClient(new WebChromeClient(){@Override public boolean onShowFileChooser(WebView v,ValueCallback<Uri[]> cb,FileChooserParams p){if(upload!=null)upload.onReceiveValue(null);upload=cb;try{startActivityForResult(p.createIntent(),7);return true;}catch(Exception e){upload.onReceiveValue(null);upload=null;return false;}}});
   web.setDownloadListener((url,ua,cd,mime,len)->{Uri u=Uri.parse(url);if(!"https".equals(u.getScheme())){Toast.makeText(this,"This download type is not supported",0).show();return;}try{startActivity(new Intent(Intent.ACTION_VIEW,u));}catch(Exception e){Toast.makeText(this,"No browser available",0).show();}});
-  if(state==null || web.restoreState(state)==null)web.loadUrl(HOME);
+  // if(state==null || web.restoreState(state)==null)web.loadUrl(HOME); (one site only, Dec 12, 2026)
+  if(state==null || web.restoreState(state)==null)web.loadUrl(home());
   if(ACTION_SETTINGS.equals(getIntent().getAction()))settings();
  }
  @Override protected void onNewIntent(Intent intent){super.onNewIntent(intent);setIntent(intent);if(ACTION_SETTINGS.equals(intent.getAction()))settings();}

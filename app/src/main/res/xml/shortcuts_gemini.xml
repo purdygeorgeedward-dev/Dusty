@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Long-press "Dusty Gemini" for "Settings". Shortcut ids must be unique in the app. -->
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+  <shortcut android:shortcutId="settings_gemini" android:enabled="true"
+      android:shortcutShortLabel="@string/shortcut_settings"
+      android:shortcutLongLabel="@string/shortcut_settings_long_gemini">
+    <intent android:action="com.purdydesign.dusty.SETTINGS"
+        android:targetPackage="com.purdydesign.dusty"
+        android:targetClass="com.purdydesign.dusty.GeminiActivity"/>
+  </shortcut>
+</shortcuts>

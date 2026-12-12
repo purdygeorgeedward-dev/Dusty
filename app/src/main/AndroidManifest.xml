@@ -7,4 +7,15 @@
 <!-- Long-press the app icon for "Settings" -->
 <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts"/>
 </activity>
+<!-- One launcher icon per site (Dec 12, 2026). Each has its own task, so they
+     sit side by side in Recents, and its own long-press "Settings". -->
+<activity android:name=".ClaudeDuetActivity" android:label="Dusty Duet" android:taskAffinity="com.purdydesign.dusty.duet" android:exported="true" android:launchMode="singleTask" android:configChanges="orientation|screenSize|keyboardHidden" android:windowSoftInputMode="adjustResize"><intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+<meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts_duet"/>
+</activity>
+<activity android:name=".ClaudeActivity" android:label="Dusty Claude" android:taskAffinity="com.purdydesign.dusty.claude" android:exported="true" android:launchMode="singleTask" android:configChanges="orientation|screenSize|keyboardHidden" android:windowSoftInputMode="adjustResize"><intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+<meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts_claude"/>
+</activity>
+<activity android:name=".GeminiActivity" android:label="Dusty Gemini" android:taskAffinity="com.purdydesign.dusty.gemini" android:exported="true" android:launchMode="singleTask" android:configChanges="orientation|screenSize|keyboardHidden" android:windowSoftInputMode="adjustResize"><intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+<meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts_gemini"/>
+</activity>
 </application></manifest>
