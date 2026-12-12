@@ -47,6 +47,7 @@ GitHub, Actions tab, "Build Android APK", Run workflow. The APK is the
 never runs on push.
 
 ## Unverified
+- The three WebDuster builds all failed at the Android SDK setup step (missing "tools" package). Fixed Dec 12; not yet run.
 - Not built yet with Gradle/CI (no Android SDK in Claude's workspace). The Java
   compiles against Android 14 framework classes (Robolectric android-all) as a check.
 - No selector has been seen on the live ChatGPT page: Claude's browser can't open

@@ -11,3 +11,8 @@ Times are Mountain Time (America/Denver).
 - Added Text settings: line spacing, text size, letter spacing, My CSS.
 - Added docs/DEVELOPER_HANDOFF.md and this log.
 - No build started.
+
+## Dec 12, 2026, 4:53 AM - build workflow fix (branch main)
+- All 3 WebDuster builds (Dec 9, Dec 9, Dec 12) failed at "setup-android": its default
+  package list asks for "tools", which no longer exists. Now it installs only platform-tools.
+- No build started.
