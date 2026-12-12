@@ -1,0 +1,162 @@
+/*
+ * ============================================================================
+ *  DUSTY RULES  -  the one file to edit when ChatGPT's page changes
+ * ============================================================================
+ *
+ *  Dusty puts this whole file into the ChatGPT page as a style sheet.
+ *
+ *  Each block between "@toggle" and "@end" is one switch. Every switch shows
+ *  up in Dusty Settings (long-press the Dusty icon, then "Settings"), where
+ *  you can turn it on or off without rebuilding. The word after the second
+ *  "|" (on or off) is the setting a fresh install starts with.
+ *
+ *  Header format (keep it on one line):
+ *     @toggle  id  |  Name shown in Settings  |  on or off  |  js=flag   (js part optional)
+ *
+ *  - id: letters, digits and dashes. Changing it resets that switch to its default.
+ *  - js=motion  also tells the page "reduce motion" and turns off smooth scrolling done by script.
+ *  - js=sound   also mutes page audio and blocks vibration.
+ *  - js=selection  also keeps the page from reacting to text you select
+ *    outside the message box, so plain Android select and copy stays.
+ *  Inside a block, a line like  /* @hide-button-text Ask ChatGPT * /  (no
+ *  space before the last slash) hides any button whose text contains those
+ *  words, for buttons that have no selector to match.
+ *  CSS written outside any @toggle block is always on.
+ *
+ *  To cut out something new: add a new @toggle block with its selector and
+ *  "display: none !important;". Rebuild to get the new block into the app.
+ *
+ *  Selectors marked UNCONFIRMED were found in other people's published
+ *  ChatGPT scripts, not seen on the live page by Claude. Dates are when the
+ *  source was last known to match (Mountain Time, Dec 12, 2026 research).
+ * ============================================================================
+ */
+
+
+/* @toggle hide-voice | Hide microphone, dictation and voice buttons | on */
+
+/* Voice mode button, older composer. UNCONFIRMED (tilefinch, saypi, GPThemes, chat-on-steroids) */
+button[data-testid="composer-speech-button"],
+/* Dictation button. UNCONFIRMED (chat-on-steroids) */
+button[data-testid="composer-dictate-button"],
+/* English labels. UNCONFIRMED (tilefinch, chat-on-steroids) */
+button[aria-label="Start dictation" i],
+button[aria-label="Start Voice" i],
+/* Any composer button whose label mentions voice or dictation */
+form button[aria-label*="voice" i],
+form button[aria-label*="dictat" i],
+/* Newer composer: microphone icon from the page's icon sprite, seen as
+   "microphone-light-20" Oct 17 2026 and "codex-icon-microphone-light-20"
+   from Nov 2 2026. UNCONFIRMED (chat-on-steroids) */
+form button:has(svg use[href*="microphone"]),
+form button:has(svg use[xlink\:href*="microphone"]) {
+  display: none !important;
+}
+
+/* NOT hidden on purpose: [data-testid="composer-speech-button-container"].
+   On ChatGPT's newer composer voice, Send and Stop are one button in one
+   slot, so hiding the container could also hide Send. */
+
+/* @end */
+
+
+/* @toggle no-animations | No animations, transitions or smooth scrolling | on | js=motion */
+
+/* Animations finish at once instead of being removed, so the page still
+   gets its "animation ended" signals and nothing gets stuck on screen.
+   This also stops typing, shimmer and pulse effects. */
+*, *::before, *::after {
+  animation-duration: 0.01ms !important;
+  animation-delay: 0s !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  transition-delay: 0s !important;
+  scroll-behavior: auto !important;
+}
+html, body {
+  scroll-behavior: auto !important;
+}
+
+/* @end */
+
+
+/* @toggle no-edge-fades | No edge fades | on */
+
+/* Scroll fades around the composer. UNCONFIRMED (chatgpt burrito
+   userscript, Sep 2025). Made page-wide here instead of only inside
+   #thread-bottom-container. */
+.content-fade::before,
+.content-fade::after,
+.vertical-scroll-fade-mask::before,
+.vertical-scroll-fade-mask::after,
+.horizontal-scroll-fade-mask::before,
+.horizontal-scroll-fade-mask::after {
+  content: none !important;
+  display: none !important;
+}
+.content-fade,
+.vertical-scroll-fade-mask,
+.horizontal-scroll-fade-mask,
+[class*="fade-mask"],
+[class*="mask-image"],
+[style*="mask-image"] {
+  -webkit-mask: none !important;
+  mask: none !important;
+  -webkit-mask-image: none !important;
+  mask-image: none !important;
+}
+/* Gradient strips laid over content that you can't click (the usual way a
+   fade overlay is built, per Chrome's soft-edge fade guide). */
+.pointer-events-none[class*="bg-gradient-to-"],
+.pointer-events-none[class*="bg-linear-to-"],
+.pointer-events-none[style*="linear-gradient"] {
+  display: none !important;
+}
+
+/* @end */
+
+
+/* @toggle no-sounds | No page sounds or vibration | on | js=sound */
+/* Handled by Dusty's script (mutes audio and video, blocks vibration).
+   Note: this also silences ChatGPT's Read Aloud while it is on. */
+/* @end */
+
+
+/* @toggle no-selection-popups | No popups when selecting text | on | js=selection */
+/* The "Ask ChatGPT" button that pops up on selected text.
+   UNCONFIRMED (GreasyFork "ChatGPT Hide Highlight Button", Jul 2025). */
+/* @hide-button-text Ask ChatGPT */
+/* @end */
+
+
+/* @toggle no-blur | No frosted-glass blur | off */
+/* Turns off backdrop blur effects. Off by default. */
+* {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+/* @end */
+
+
+/*
+ * ----------------------------------------------------------------------------
+ *  From WebDuster (Dec 9, 2026). These data-testid names were never checked
+ *  against the live page. Kept here, commented out, for reference.
+ * ----------------------------------------------------------------------------
+ *
+ * @toggle wd-suggestion-cards | Suggestion cards | off
+ * [data-testid='suggestion-card'] { display: none !important; }
+ * @end
+ *
+ * @toggle wd-suggested-prompts | Suggested prompts | off
+ * [data-testid='suggested-prompts'] { display: none !important; }
+ * @end
+ *
+ * @toggle wd-upgrade-button | Upgrade buttons | off
+ * [data-testid='upgrade-button'] { display: none !important; }
+ * @end
+ *
+ * @toggle wd-composer-suggestions | Composer suggestions | off
+ * [data-testid='composer-suggestions'] { display: none !important; }
+ * @end
+ */

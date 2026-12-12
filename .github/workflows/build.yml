@@ -1,7 +1,8 @@
 name: Build Android APK
+# Builds only when you press "Run workflow" on GitHub (Actions tab). Never on push.
 on:
-  push:
-    branches: [main]
+  # push:                 # WebDuster built on every push to main (Dec 9, 2026). Turned off Dec 12, 2026.
+  #   branches: [main]
   workflow_dispatch:
 permissions:
   contents: read
@@ -22,5 +23,6 @@ jobs:
       - run: gradle :app:assembleDebug
       - uses: actions/upload-artifact@v4
         with:
-          name: WebDuster-debug
+          # name: WebDuster-debug
+          name: Dusty-debug
           path: app/build/outputs/apk/debug/app-debug.apk
