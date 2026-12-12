@@ -1,2 +1,2 @@
-# WebDuster
+# Dusty
 Webview client for ChatGPT
