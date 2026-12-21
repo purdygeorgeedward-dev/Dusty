@@ -95,14 +95,18 @@ public class MainActivity extends Activity {
     for (int i = 0; i < rules.size(); i++) e.putBoolean(keyPrefix() + "rule." + rules.get(i).id, selected[i]);
     e.apply(); filter();
    })
-   .setNeutralButton("Text", (d, w) -> textSettings()).show();
+   .setNeutralButton("Visual Style", (d, w) -> new VisualStyleDialog(this).show()).show();
  }
 
  // ---- Text settings (line spacing, size, letter spacing, your own CSS) ----
  // Empty box = leave the page's own value. Applied on top of the rules file.
  static final String TEXT_TARGETS = "p, li, blockquote, td, th, dd, dt, .markdown, .whitespace-pre-wrap, #prompt-textarea, [contenteditable=\"true\"]";
  String typographyCss() {
-  StringBuilder c = new StringBuilder();
+  String prefix = keyPrefix();
+  StringBuilder c = new StringBuilder(VisualStyle.css(prefix,
+   prefs().getString(prefix + "visual.font", ""),
+   prefs().getString(prefix + "visual.text", ""),
+   prefs().getString(prefix + "visual.background", "")));
   String lh = prefs().getString("text.lineHeight", "").trim();
   String ls = prefs().getString("text.letterSpacing", "").trim();
   if (!lh.isEmpty() || !ls.isEmpty()) {
@@ -116,31 +120,31 @@ public class MainActivity extends Activity {
   if (!mine.trim().isEmpty()) c.append("\n/* My CSS (from Dusty settings) */\n").append(mine).append("\n");
   return c.toString();
  }
+ int visualTextZoom() {
+  return VisualStyle.zoom(prefs().getString(keyPrefix() + "visual.size",
+   prefs().getString("text.size", "100")));
+ }
  void applyTextZoom() {
-  String z = prefs().getString("text.size", "").trim();
-  int zoom = 100;
-  try { if (!z.isEmpty()) zoom = Math.max(50, Math.min(300, Integer.parseInt(z))); } catch (NumberFormatException ignored) {}
-  if (web != null) web.getSettings().setTextZoom(zoom);
+  if (web != null) web.getSettings().setTextZoom(visualTextZoom());
  }
  EditText field(LinearLayout box, String label, String key, String hint, int inputType) {
   TextView t = new TextView(this); t.setText(label); t.setTextSize(18); box.addView(t);
   EditText e = new EditText(this); e.setText(prefs().getString(key, "")); e.setHint(hint); e.setInputType(inputType); e.setTextSize(18); box.addView(e);
   return e;
  }
- void textSettings() {
+ void advancedTextSettings() {
   LinearLayout box = new LinearLayout(this); box.setOrientation(1); int pad = (int) (20 * getResources().getDisplayMetrics().density); box.setPadding(pad, pad / 2, pad, 0);
   int num = android.text.InputType.TYPE_CLASS_NUMBER | android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL | android.text.InputType.TYPE_NUMBER_FLAG_SIGNED;
   EditText lh = field(box, "Line spacing (e.g. 1.8)", "text.lineHeight", "page default", num);
-  EditText size = field(box, "Text size, percent (e.g. 120)", "text.size", "100", android.text.InputType.TYPE_CLASS_NUMBER);
   EditText ls = field(box, "Letter spacing, em (e.g. 0.02)", "text.letterSpacing", "page default", num);
   // My CSS is kept per site, since each site needs its own selectors. Line spacing, size and letter spacing are shared by all Dusty icons.
   EditText mine = field(box, "My CSS for this site (like Stylus)", keyPrefix() + "text.myCss", "e.g. .markdown { max-width: 100% !important; }", android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE | android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
   mine.setMinLines(4); mine.setGravity(Gravity.TOP); mine.setTypeface(android.graphics.Typeface.MONOSPACE);
   ScrollView scroll = new ScrollView(this); scroll.addView(box);
-  new AlertDialog.Builder(this).setTitle("Text").setView(scroll)
+  new AlertDialog.Builder(this).setTitle("Advanced").setView(scroll)
    .setNegativeButton("Cancel", null)
    .setPositiveButton("Apply", (d, w) -> {
-    prefs().edit().putString("text.lineHeight", lh.getText().toString()).putString("text.size", size.getText().toString())
+    prefs().edit().putString("text.lineHeight", lh.getText().toString())
      .putString("text.letterSpacing", ls.getText().toString()).putString(keyPrefix() + "text.myCss", mine.getText().toString()).apply();
     applyTextZoom(); filter();
    }).show();
