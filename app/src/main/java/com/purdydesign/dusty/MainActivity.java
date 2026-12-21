@@ -82,11 +82,52 @@ public class MainActivity extends Activity {
  // boolean isOn(Rule r) { return prefs().getBoolean("rule." + r.id, r.defaultOn); } (one site only, Dec 12, 2026)
  boolean isOn(Rule r) { return prefs().getBoolean(keyPrefix() + "rule." + r.id, r.defaultOn); }
 
+ private String activeStartPage = "";
+ private String startPageKey() { return "start_page." + getClass().getSimpleName(); }
+ private String savedStartPage() {
+  String validated = StartPage.validate(prefs().getString(startPageKey(), ""));
+  return validated == null ? "" : validated;
+ }
+ private void openStartPage() {
+  activeStartPage = savedStartPage();
+  web.loadUrl(activeStartPage.isEmpty() ? home() : activeStartPage);
+ }
+ private void editStartPage() {
+  LinearLayout box = new LinearLayout(this);
+  box.setOrientation(LinearLayout.VERTICAL);
+  int margin = (int) (20 * getResources().getDisplayMetrics().density);
+  box.setPadding(margin, 0, margin, 0);
+  EditText input = field(box, "URL", startPageKey(), home(),
+   android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_VARIATION_URI);
+  input.setSingleLine(true);
+  AlertDialog dialog = new AlertDialog.Builder(this).setTitle("Start Page").setView(box)
+   .setNegativeButton("Cancel", null).setNeutralButton("Use Default", (d, w) -> {
+    prefs().edit().remove(startPageKey()).apply();
+    Toast.makeText(this, "Default restored for next launch", Toast.LENGTH_SHORT).show();
+   }).setPositiveButton("Save", null).show();
+  dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
+   String validated = StartPage.validate(input.getText().toString());
+   if (validated == null) {
+    input.setError("Enter a full https:// address");
+    return;
+   }
+   if (validated.isEmpty()) prefs().edit().remove(startPageKey()).apply();
+   else prefs().edit().putString(startPageKey(), validated).apply();
+   dialog.dismiss();
+   Toast.makeText(this, "Start page saved for next launch", Toast.LENGTH_SHORT).show();
+  });
+ }
+
  void settings(){
   String[] names = new String[rules.size()]; boolean[] selected = new boolean[rules.size()];
   for (int i = 0; i < rules.size(); i++) { names[i] = rules.get(i).name; selected[i] = isOn(rules.get(i)); }
   // new AlertDialog.Builder(this).setTitle("Dusty settings") (one site only, Dec 12, 2026)
-  new AlertDialog.Builder(this).setTitle(siteName() + " settings")
+  Button startPage = new Button(this);
+  startPage.setText("Start Page");
+  LinearLayout startPageRow = new LinearLayout(this);
+  startPageRow.addView(startPage, new LinearLayout.LayoutParams(-2, -2));
+  AlertDialog settingsDialog = new AlertDialog.Builder(this).setTitle(siteName() + " settings")
+   .setView(startPageRow)
    .setMultiChoiceItems(names, selected, (d, i, checked) -> selected[i] = checked)
    .setNegativeButton("Cancel", null)
    .setPositiveButton("Apply", (d, w) -> {
@@ -96,6 +137,7 @@ public class MainActivity extends Activity {
     e.apply(); filter();
    })
    .setNeutralButton("Visual Style", (d, w) -> new VisualStyleDialog(this).show()).show();
+  startPage.setOnClickListener(v -> { settingsDialog.dismiss(); editStartPage(); });
  }
 
  // ---- Text settings (line spacing, size, letter spacing, your own CSS) ----
@@ -202,7 +244,7 @@ public class MainActivity extends Activity {
   applyTextZoom();
   CookieManager.getInstance().setAcceptCookie(true);CookieManager.getInstance().setAcceptThirdPartyCookies(web,true);
   web.setWebViewClient(new WebViewClient(){
-   @Override public boolean shouldOverrideUrlLoading(WebView v,WebResourceRequest r){if(!r.isForMainFrame())return false;Uri u=r.getUrl();if(trusted(u))return false;if("https".equals(u.getScheme()))try{startActivity(new Intent(Intent.ACTION_VIEW,u));}catch(Exception e){Toast.makeText(getApplicationContext(),"No browser available",0).show();}return true;}
+   @Override public boolean shouldOverrideUrlLoading(WebView v,WebResourceRequest r){if(!r.isForMainFrame())return false;Uri u=r.getUrl();if(trusted(u) || StartPage.sameOrigin(activeStartPage, u.toString()))return false;if("https".equals(u.getScheme()))try{startActivity(new Intent(Intent.ACTION_VIEW,u));}catch(Exception e){Toast.makeText(getApplicationContext(),"No browser available",0).show();}return true;}
    // Rules go in as early as possible, then again when the page is drawn and when it finishes,
    // so effects are off before they show. The page script re-adds them if the page removes them.
    @Override public void onPageStarted(WebView v,String url,android.graphics.Bitmap icon){filter();}
@@ -212,12 +254,18 @@ public class MainActivity extends Activity {
   web.setWebChromeClient(new WebChromeClient(){@Override public boolean onShowFileChooser(WebView v,ValueCallback<Uri[]> cb,FileChooserParams p){if(upload!=null)upload.onReceiveValue(null);upload=cb;try{startActivityForResult(p.createIntent(),7);return true;}catch(Exception e){upload.onReceiveValue(null);upload=null;return false;}}});
   web.setDownloadListener((url,ua,cd,mime,len)->{Uri u=Uri.parse(url);if(!"https".equals(u.getScheme())){Toast.makeText(this,"This download type is not supported",0).show();return;}try{startActivity(new Intent(Intent.ACTION_VIEW,u));}catch(Exception e){Toast.makeText(this,"No browser available",0).show();}});
   // if(state==null || web.restoreState(state)==null)web.loadUrl(HOME); (one site only, Dec 12, 2026)
-  if(state==null || web.restoreState(state)==null)web.loadUrl(home());
+  activeStartPage = savedStartPage();
+  if (state == null || !activeStartPage.equals(state.getString("activeStartPage", ""))
+      || web.restoreState(state) == null) openStartPage();
   if(ACTION_SETTINGS.equals(getIntent().getAction()))settings();
  }
- @Override protected void onNewIntent(Intent intent){super.onNewIntent(intent);setIntent(intent);if(ACTION_SETTINGS.equals(intent.getAction()))settings();}
+ @Override protected void onNewIntent(Intent intent) {
+  super.onNewIntent(intent); setIntent(intent);
+  if (ACTION_SETTINGS.equals(intent.getAction())) settings();
+  else if (Intent.ACTION_MAIN.equals(intent.getAction()) && !activeStartPage.equals(savedStartPage())) openStartPage();
+ }
  @Override protected void onActivityResult(int req,int res,Intent data){super.onActivityResult(req,res,data);if(req==7 && upload!=null){upload.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(res,data));upload=null;}}
  @Override protected void onPause(){super.onPause();CookieManager.getInstance().flush();}
- @Override protected void onSaveInstanceState(Bundle b){web.saveState(b);super.onSaveInstanceState(b);}
+ @Override protected void onSaveInstanceState(Bundle b){b.putString("activeStartPage", activeStartPage);web.saveState(b);super.onSaveInstanceState(b);}
  @Override public void onBackPressed(){if(web.canGoBack())web.goBack();else super.onBackPressed();}
 }
