@@ -1,9 +1,8 @@
 name: Build Android APK
-# Builds only when you press "Run workflow" on GitHub (Actions tab). Never on push.
 on:
-  # push:                 # WebDuster built on every push to main (Dec 9, 2026). Turned off Dec 12, 2026.
-  #   branches: [main]
   workflow_dispatch:
+  push:
+    branches: ['dot/dusty-first-apk']
 permissions:
   contents: read
 jobs:
@@ -18,14 +17,18 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
-      # - uses: android-actions/setup-android@v3
-      # Failed on every WebDuster run (Dec 9-12, 2026): its default packages include
-      # "tools", which no longer exists ("Failed to find package 'tools'").
-      - uses: android-actions/setup-android@v3
-        with:
-          packages: 'platform-tools'
-          log-accepted-android-sdk-licenses: false
-      - run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
+      - name: Install Android SDK packages
+        run: |
+          SDK="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
+          SDKM=$(find "$SDK/cmdline-tools" -path '*/bin/sdkmanager' | sort -V | tail -1)
+          test -x "$SDKM"
+          "$SDKM" 'platforms;android-35' 'build-tools;35.0.0'
+      - name: Verify Start Page presets
+        run: |
+          mkdir -p out-tests
+          javac -d out-tests app/src/main/java/com/purdydesign/dusty/StartPage*.java tests/StartPage*Test.java
+          java -cp out-tests com.purdydesign.dusty.StartPageTest
+          java -cp out-tests com.purdydesign.dusty.StartPagePresetsTest
       - run: gradle :app:assembleDebug
       - uses: actions/upload-artifact@v4
         with:
