@@ -100,6 +100,20 @@ public class MainActivity extends Activity {
   EditText input = field(box, "URL", startPageKey(), home(),
    android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_VARIATION_URI);
   input.setSingleLine(true);
+  Button presets = new Button(this);
+  presets.setText("Presets");
+  box.addView(presets, new LinearLayout.LayoutParams(-2, -2));
+  presets.setOnClickListener(v -> {
+   StartPagePresets.Page[] pages = StartPagePresets.forPrefix(keyPrefix());
+   String[] labels = new String[pages.length];
+   for (int i = 0; i < pages.length; i++) labels[i] = pages[i].label;
+   new AlertDialog.Builder(this).setTitle("Start Page Presets")
+    .setItems(labels, (d, index) -> {
+     input.setError(null);
+     input.setText(pages[index].url);
+     input.setSelection(input.length());
+    }).setNegativeButton("Cancel", null).show();
+  });
   AlertDialog dialog = new AlertDialog.Builder(this).setTitle("Start Page").setView(box)
    .setNegativeButton("Cancel", null).setNeutralButton("Use Default", (d, w) -> {
     prefs().edit().remove(startPageKey()).apply();
