@@ -175,3 +175,181 @@
     for (var i = 0; i < media.length; i++) { media[i].muted = true; media[i].volume = 0; }
   }
 })();
+
+/* Chat-image sizing only. Read the delivered raster without replacing its URL or reparenting site nodes. */
+(function () {
+  'use strict';
+  if (window.__dustyChatImages || !document.documentElement) return;
+  var scopes = {
+    'chatgpt.com': '[data-message-author-role], [data-testid^="conversation-turn-"]',
+    'claude.ai': '[data-testid="user-message"], [data-testid="assistant-message"], .font-claude-response, [data-testid^="chat-message-"]',
+    'gemini.google.com': 'user-query, model-response'
+  };
+  var scope = scopes[location.hostname];
+  if (!scope) return;
+  window.__dustyChatImages = true;
+  var sizes = new Map(), boxes = new Map(), pending = 0;
+  var css = document.createElement('style');
+  css.textContent =
+    '[data-dusty-image-box]{overflow-x:auto!important;min-width:0!important;max-width:100%!important;overscroll-behavior-x:contain}' +
+    'img[data-dusty-chat-image]{position:relative!important;inset:auto!important;display:block!important;' +
+    'float:none!important;flex:none!important;box-sizing:content-box!important;max-width:none!important;max-height:none!important;' +
+    'min-width:0!important;min-height:0!important;width:var(--dusty-image-w)!important;' +
+    'height:var(--dusty-image-h)!important;object-fit:fill!important;-webkit-touch-callout:none}' +
+    'dialog[data-dusty-image-menu]{max-width:calc(100vw - 48px);padding:14px;border:1px solid ButtonBorder;' +
+    'border-radius:10px;background:Canvas;color:CanvasText;color-scheme:light dark;font:16px system-ui}' +
+    'dialog[data-dusty-image-menu] button{all:revert;display:block;width:100%;min-height:44px;margin-top:4px}';
+  function ensureStyle() {
+    if (!css.isConnected) (document.head || document.documentElement).appendChild(css);
+  }
+  function eligible(img) {
+    return img instanceof HTMLImageElement && img.closest(scope) &&
+      !img.closest('nav, header, footer, [contenteditable], [aria-hidden="true"], [role="presentation"],' +
+                   ' [data-testid*="avatar" i], [data-testid*="profile" i], [class*="avatar" i], [class*="emoji" i]') &&
+      !/^(?:avatar|profile picture|user profile|emoji)\b/i.test(img.alt || '');
+  }
+  function boxFor(img) {
+    var p = img.parentElement;
+    if (p && p.tagName === 'PICTURE') p = p.parentElement;
+    return p;
+  }
+  function unset(img, info) {
+    img.removeAttribute('data-dusty-chat-image');
+    img.style.removeProperty('--dusty-image-w');
+    img.style.removeProperty('--dusty-image-h');
+    var count = boxes.get(info.box) || 1;
+    if (count === 1) { boxes.delete(info.box); info.box.removeAttribute('data-dusty-image-box'); }
+    else boxes.set(info.box, count - 1);
+    sizes.delete(img);
+  }
+  function layout(img, info) {
+    var viewport = window.visualViewport;
+    var ratio = (window.devicePixelRatio || 1) * (viewport ? viewport.scale : 1);
+    var w = info.width / ratio, h = info.height / ratio;
+    if (info.fit) {
+      var usableW = Math.min(info.box.clientWidth || Infinity, viewport ? viewport.width : window.innerWidth);
+      var usableH = viewport ? viewport.height : window.innerHeight;
+      var fit = Math.min(1, usableW / w, usableH / h);
+      w *= fit; h *= fit;
+    }
+    img.style.setProperty('--dusty-image-w', w + 'px');
+    img.style.setProperty('--dusty-image-h', h + 'px');
+  }
+  function track(img) {
+    var url = img.currentSrc || img.src;
+    var info = sizes.get(img), box = boxFor(img);
+    if (!box || !url || !img.complete || !img.naturalWidth || !img.naturalHeight) return;
+    if (!info || info.box !== box) {
+      if (info) unset(img, info);
+      info = {box:box, fit:false, url:null};
+      sizes.set(img, info);
+      boxes.set(box, (boxes.get(box) || 0) + 1);
+      box.setAttribute('data-dusty-image-box','');
+      img.setAttribute('data-dusty-chat-image','');
+    }
+    if (info.url !== url) {
+      info.url = url;
+      info.width = img.naturalWidth;
+      info.height = img.naturalHeight;
+      // A responsive source may report density-corrected natural dimensions.
+      // Decode the already-loaded element when possible, not a guessed full-size URL.
+      if ((img.srcset || img.parentElement.tagName === 'PICTURE') && window.createImageBitmap) {
+        (function (state, source) {
+          createImageBitmap(img).then(function (bmp) {
+            var width = bmp.width, height = bmp.height;
+            bmp.close();
+            if (sizes.get(img) === state && state.url === source) {
+              state.width = width;
+              state.height = height;
+              layout(img, state);
+            }
+          }).catch(function () {});
+        })(info, url);
+      }
+    }
+    layout(img, info);
+  }
+  function scan() {
+    pending = 0;
+    ensureStyle();
+    sizes.forEach(function (info,img) {
+      if (!img.isConnected || !eligible(img) || boxFor(img) !== info.box) unset(img,info);
+    });
+    document.querySelectorAll(scope).forEach(function (message) {
+      message.querySelectorAll('img').forEach(function (img) {
+        if (eligible(img)) track(img);
+      });
+    });
+  }
+  function later() { if (!pending) pending = setTimeout(scan, 100); }
+  var observer = new MutationObserver(later);
+  observer.observe(document.documentElement,{subtree:true,childList:true,attributes:true,attributeFilter:['src','srcset','sizes']});
+  window.addEventListener('load', function(e) { if (eligible(e.target)) later(); }, true);
+  window.addEventListener('resize',later);
+  if (window.visualViewport) window.visualViewport.addEventListener('resize',later);
+  scan();
+
+  var last = 0, press = null, dialog = null;
+  function stopPress() { if (press) clearTimeout(press.timer); press = null; }
+  function menu(img) {
+    var info = sizes.get(img);
+    if (!info || (dialog && dialog.open) || !document.body) return;
+    dialog = document.createElement('dialog');
+    dialog.setAttribute('data-dusty-image-menu','');
+    dialog.setAttribute('aria-label','Image size');
+    var dims = document.createElement('div');
+    dims.textContent = info.width + ' × ' + info.height + ' px';
+    dialog.appendChild(dims);
+    function button(label, mode) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.textContent = label;
+      b.addEventListener('click',function () {
+        if (mode !== null && sizes.get(img) === info) {
+          info.fit = mode;
+          info.box.scrollLeft = 0;
+          layout(img,info);
+        }
+        dialog.close();
+      });
+      dialog.appendChild(b);
+    }
+    button('Fit to screen',true);
+    button('Actual size',false);
+    button('Cancel',null);
+    dialog.addEventListener('close',function (event) {
+      event.currentTarget.remove();
+      dialog = null;
+    });
+    document.body.appendChild(dialog);
+    dialog.showModal();
+  }
+  window.addEventListener('contextmenu',function(e) {
+    if (!sizes.has(e.target)) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    stopPress();
+    last = Date.now();
+    menu(e.target);
+  },true);
+  window.addEventListener('pointerdown',function(e) {
+    stopPress();
+    if (e.pointerType !== 'touch' || !e.isPrimary || !sizes.has(e.target)) return;
+    press = {id:e.pointerId, x:e.clientX, y:e.clientY, timer:setTimeout(function () {
+      stopPress();
+      last = Date.now();
+      menu(e.target);
+    }, 500)};
+  },true);
+  window.addEventListener('pointermove',function (e) {
+    if (press && press.id === e.pointerId && Math.hypot(e.clientX-press.x,e.clientY-press.y)>8) stopPress();
+  },true);
+  window.addEventListener('pointerup',stopPress,true);
+  window.addEventListener('pointercancel',stopPress,true);
+  window.addEventListener('click',function(e) {
+    if (sizes.has(e.target) && Date.now()-last<900) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+    }
+  },true);
+})();
